@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}{{ school.schoolname }} 성적표{% endblock title %}
+{% block content %}
+<h2 class="page_title">{{ school.schoolname }} 성적표</h2>
+{{ parts.school_banner(school) }}
+
+{% if school_list %}
+<!-- 학교 선택 → 그 학교 성적표로 이동 (디자인: 김○민 school_rank.html의 onchange 방식) -->
+<select id="school_select" class="form-select w-auto mb-2" onchange="location.href=this.value">
+    <optgroup label="학교명">
+        {% for s in school_list %}
+        <option value="{{ url_for('sungjuk_call', schoolcode=s.schoolcode) }}" {{ 'selected' if s.schoolcode == school.schoolcode }}>{{ s.schoolname }}</option>
+        {% endfor %}
+    </optgroup>
+</select>
+{% endif %}
+
+<div class="d-flex gap-2 my-3">
+    <!-- 이름 검색: static/js/search.js 가 /_search 를 AJAX로 호출 -->
+    <input type="text" id="search_name" class="form-control w-auto" placeholder="이름 검색">
+    <input type="hidden" id="schoolcode" value="{{ school.schoolcode }}">
+    <button type="button" id="search_btn" class="btn btn-outline-primary">검색</button>
+    <button type="button" id="reset_btn" class="btn btn-outline-secondary">전체</button>
+    {% if session.user.role == 'teacher' %}
+    <a href="{{ url_for('sungjuk_insert') }}" class="btn btn-dark ms-auto">학생성적등록</a>
+    {% endif %}
+</div>
+
+<table class="table table-hover align-middle text-center">
+    <thead class="table-light text-center">
+        <tr>
+            <th>등수</th><th>번호</th><th>이름</th><th>국어</th><th>영어</th><th>수학</th>
+            <th>총점</th><th>평균</th><th>학점</th>
+        </tr>
+    </thead>
+    <tbody id="sungjuk_body">
+        {% for sungjuk in object_list %}
+        <tr>
+            <td>{{ sungjuk.ranks }}</td> <td>{{ sungjuk.bunho }}</td> <td><a href="{{ url_for('student_history', bunho=sungjuk.bunho) }}" title="이 학생의 변경이력">{{ sungjuk.name }}</a></td>
+            <td>{{ sungjuk.kor }}</td> <td>{{ sungjuk.eng }}</td> <td>{{ sungjuk.mat }}</td>
+            <td>{{ sungjuk.total }}</td> <td>{{ sungjuk.average }}</td> <td>{{ sungjuk.grade }}</td>
+        </tr>
+        {% else %}
+        {{ parts.empty_row(9, '등록된 학생이 없습니다.') }}
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock content %}
+
+{% block script %}
+<script src="{{ url_for('static', filename='js/search.js') }}"></script>
+{% endblock script %}
